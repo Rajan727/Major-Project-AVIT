@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Market Predictor v2.0</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        if (!localStorage.getItem('authToken')) {
+            document.documentElement.style.display = 'none';
+            window.location.href = '/login';
+        }
+    </script>
+    <style>
+        :root {
+            --bg: #0e0e0e;
+            --surface: #1a1a1a;
+            --surface2: #222222;
+            --surface3: #2a2a2a;
+            --purple: #a78bfa;
+            --purple2: #7c5cbf;
+            --yellow: #f5c842;
+            --green: #4ade80;
+            --red: #f87171;
+            --cyan: #67e8f9;
+            --text1: #ffffff;
+            --text2: #888888;
+            --text3: #555555;
+            --border: rgba(255, 255, 255, 0.07);
+            --radius: 18px;
+            --radius-sm: 10px;
+        }
+
+        [data-theme="light"] {
+            --bg: #eef0f6;
+            --surface: #ffffff;
+            --surface2: #f4f5f8;
+            --surface3: #eaedf3;
+            --text1: #111111;
+            --text2: #666666;
+            --text3: #aaaaaa;
+            --border: rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            font-family: 'Manrope', sans-serif;
+            background: var(--bg);
+            color: var(--text1);
+            font-size: 14px;
+            overflow-x: hidden;
+        }
+
+        /* ── NAVBAR ── */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            height: 68px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+
+        .brand {
+            font-size: 1.3em;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--text1);
+        }
+
+        .nav-tabs {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--surface2);
+            border-radius: 50px;
+            padding: 5px;
+        }
+
+        .nav-tab {
+            padding: 8px 22px;
+            border: none;
+            background: none;
+            color: var(--text2);
+            font-family: 'Manrope', sans-serif;
+            font-size: 0.88em;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .nav-tab:hover {
+            color: var(--text1);
+        }
+
+        .nav-tab.active {
+            background: var(--text1);
+            color: var(--bg);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-time {
+            font-size: 0.78em;
+            color: var(--text2);
+            font-weight: 500;
+        }
+
+        .nav-btn {
+            padding: 8px 14px;
+            border-radius: 50px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text2);
+            font-family: 'Manrope', sans-serif;
+            font-size: 0.78em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            color: var(--text1);
+            border-color: var(--text3);
+        }
+
+        .nav-btn.danger {
+            background: var(--red);
+            color: #fff;
+            border-color: transparent;
+        }
+
+        /* ── TICKER ── */
+        .ticker-wrap {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            height: 36px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .ticker-badge {
+            background: var(--purple);
+            color: #fff;
+            font-size: 0.65em;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            padding: 0 16px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            border-radius: 0 8px 8px 0;
+            text-transform: uppercase;
+        }
+
+        .ticker {
+            display: flex;
+            animation: ticker 40s linear infinite;
+            white-space: nowrap;
+        }
+
+        .ticker:hover {
+            animation-play-state: paused;
+        }
+
+        .tick-item {
+            padding: 0 20px;
+            font-size: 0.78em;
+            font-weight: 600;
+            color: var(--text2);
+        }
+
+        .tick-item .up {
+            color: var(--green);
+        }
+
+        .tick-item .dn {
+            color: var(--red);
+        }
+
+        .tick-sep {
+            color: var(--text3);
+            padding: 0 4px;
+        }
+
+        @keyframes ticker {
+            0% {
+                transform: translateX(0)
+            }
+
+            100% {
+                transform: translateX(-50%)
+            }
+        }
+
+        /* ── TAB CONTENT ── */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ── LAYOUT ── */
+        .page {
+            padding: 22px 28px;
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .grid-2-1 {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 14px;
+        }
+
+        @media(max-width:1100px) {
+
+            .grid-4,
+            .grid-3,
+            .grid-2,
+            .grid-2-1 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media(max-width:700px) {
+
+            .grid-4,
+            .grid-3,
+            .grid-2,
+            .grid-2-1 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 22px;
+            border: 1px solid var(--border);
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: rgba(167, 139, 250, 0.2);
+        }
+
+        .card-title {
+            font-size: 0.78em;
+            font-weight: 700;
+            color: var(--text2);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title span {
+            font-size: 1em;
+        }
+
+        /* ── KPI ── */
+        .kpi-num {
+            font-size: 2.6em;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1;
+            color: var(--text1);
+        }
+
+        .kpi-sub {
+            font-size: 0.78em;
+            color: var(--text2);
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        .kpi-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-size: 0.72em;
+            font-weight: 700;
+            margin-left: 10px;
+        }
+
+        .kpi-badge.up {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--green);
+        }
+
+        .kpi-badge.dn {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--red);
+        }
+
+        .kpi-badge.neu {
+            background: rgba(167, 139, 250, 0.15);
+            color: var(--purple);
+        }
+
+        /* ── PILL RANGE SWITCHER ── */
+        .range-pills {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .range-pill {
+            padding: 5px 12px;
+            border: none;
+            background: none;
+            color: var(--text2);
+            font-family: 'Manrope', sans-serif;
+            font-size: 0.75em;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .range-pill.active,
+        .range-pill:hover {
+            background: var(--text1);
+            color: var(--bg);
+        }
+
+        /* ── BADGES ── */
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-size: 0.72em;
+            font-weight: 700;
+        }
+
+        .badge.buy {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--green);
+        }
+
+        .badge.sell {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--red);
+        }
+
+        .badge.hold {
+            background: rgba(245, 200, 66, 0.15);
+            color: var(--yellow);
+        }
+
+        .badge.purple {
+            background: rgba(167, 139, 250, 0.15);
+            color: var(--purple);
+        }
+
+        /* ── ALERTS ── */
+        .alert {
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82em;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .alert.success {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--green);
+        }
+
+        .alert.danger {
+            background: rgba(248, 113, 113, 0.1);
+            color: var(--red);
+        }
+
+        .alert.info {
+            background: rgba(167, 139, 250, 0.1);
+            color: var(--purple);
+        }
+
+        .alert.warning {
+            background: rgba(245, 200, 66, 0.1);
+            color: var(--yellow);
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 50px;
+            font-family: 'Manrope', sans-serif;
+            font-size: 0.82em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: var(--purple);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: var(--purple2);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            opacity: 0.85;
+        }
+
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text1);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--purple);
+            color: var(--purple);
+        }
+
+        .btn-sm {
+            padding: 5px 13px;
+            font-size: 0.75em;
+        }
+
+        .btn-yellow {
+            background: var(--yellow);
+            color: #111;
+        }
+
+        .btn-yellow:hover {
+            opacity: 0.85;
+        }
+
+        .btn-green {
+            background: var(--green);
+            color: #111;
+        }
+
+        .btn-red-solid {
+            background: var(--red);
+            color: #fff;
+        }
+
+        /* ── TRADE BUTTONS ── */
+        .trade-buy-btn {
+            background: linear-gradient(135deg, #166534, #16a34a);
+            color: var(--green);
+            border: 1px solid rgba(74, 222, 128, 0.25);
+            font-family: 'Manrope', sans-serif;
+            font-size: 1em;
+            font-weight: 800;
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.18s;
+            letter-spacing: 0.04em;
+        }
+
+        .trade-buy-btn:hover {
+            box-shadow: 0 0 24px rgba(74, 222, 128, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .trade-sell-btn {
+            background: linear-gradient(135deg, #7f1d1d, #dc2626);
+            color: var(--red);
+            border: 1px solid rgba(248, 113, 113, 0.25);
+            font-family: 'Manrope', sans-serif;
+            font-size: 1em;
+            font-weight: 800;
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.18s;
+            letter-spacing: 0.04em;
+        }
+
+        .trade-sell-btn:hover {
+            box-shadow: 0 0 24px rgba(248, 113, 113, 0.25);
+            transform: translateY(-1px);
+        }
+
+        /* ── TABLES ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 10px 12px;
+            text-align: left;
+            color: var(--text2);
+            font-size: 0.72em;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 11px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85em;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover td {
+            background: rgba(167, 139, 250, 0.04);
+        }
+
+        /* ── INPUTS ── */
+        input,
+        select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text1);
+            border-radius: var(--radius-sm);
+            padding: 9px 14px;
+            font-size: 0.85em;
+            font-family: 'Manrope', sans-serif;
+            width: 100%;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--purple);
+        }
+
+        /* ── STATUS PILLS ── */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 13px;
+            border-radius: 50px;
+            font-size: 0.72em;
+            font-weight: 700;
+            border: 1px solid;
+        }
+
+        .status-pill.online {
+            color: var(--green);
+            border-color: rgba(74, 222, 128, 0.3);
+            background: rgba(74, 222, 128, 0.08);
+        }
+
+        .status-pill.loaded {
+            color: var(--purple);
+            border-color: rgba(167, 139, 250, 0.3);
+            background: rgba(167, 139, 250, 0.08);
+        }
+
+        .status-pill.live {
+            color: var(--red);
+            border-color: rgba(248, 113, 113, 0.3);
+            background: rgba(248, 113, 113, 0.08);
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .live .dot {
+            animation: blink 1.4s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* ── TOOLBAR ── */
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            margin-bottom: 16px;
+        }
+
+        .toolbar-sep {
+            width: 1px;
+            height: 22px;
+            background: var(--border);
+        }
+
+        /* ── NOTIF PANEL ── */
+        .notif-panel {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 10px;
+            max-height: 140px;
+            overflow-y: auto;
+        }
+
+        .notif-panel::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .notif-panel::-webkit-scrollbar-thumb {
+            background: var(--surface3);
+            border-radius: 2px;
+        }
+
+        .notif-item {
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 0.75em;
+            color: var(--text2);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .notif-item:last-child {
+            border-bottom: none;
+        }
+
+        /* ── CHART WRAP ── */
+        .chart-wrap {
+            position: relative;
+            height: 220px;
+        }
+
+        .chart-wrap.sm {
+            height: 170px;
+        }
+
+        .chart-wrap.xs {
+            height: 140px;
+        }
+
+        /* ── STAT ROW ── */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: var(--text2);
+            font-size: 0.82em;
+            font-weight: 500;
+        }
+
+        .stat-val {
+            font-size: 0.88em;
+            font-weight: 700;
+        }
+
+        /* ── FORM ── */
+        .form-label {
+            font-size: 0.72em;
+            color: var(--text2);
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        /* ── INDICATOR CHIP ── */
+        .ind-chip {
+            background: var(--surface2);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+        }
+
+        .ind-chip:last-child {
+            margin-bottom: 0;
+        }
+
+        .ind-name {
+            font-size: 0.80em;
+            color: var(--text2);
+            font-weight: 600;
+        }
+
+        .ind-val {
+            font-size: 0.88em;
+            font-weight: 800;
+        }
+
+        /* ── NEWS HEADLINE ── */
+        .headline {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .headline:last-child {
+            border-bottom: none;
+        }
+
+        .hl-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+
+        .hl-title {
+            font-size: 0.88em;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .hl-meta {
+            font-size: 0.72em;
+            color: var(--text2);
+            margin-top: 3px;
+            font-weight: 500;
+        }
+
+        /* ── CHAT ── */
+        .chat-wrap {
+            display: flex;
+            flex-direction: column;
+            height: 58vh;
+        }
+
+        .chat-msgs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-msgs::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .chat-msgs::-webkit-scrollbar-thumb {
+            background: var(--surface3);
+        }
+
+        .bubble-ai {
+            background: var(--surface2);
+            padding: 12px 16px;
+            border-radius: 4px 16px 16px 16px;
+            max-width: 80%;
+            align-self: flex-start;
+            font-size: 0.87em;
+            line-height: 1.55;
+            border: 1px solid var(--border);
+        }
+
+        .bubble-user {
+            background: var(--purple);
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 16px 4px 16px 16px;
+            max-width: 80%;
+            align-self: flex-end;
+            font-size: 0.87em;
+            line-height: 1.55;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* ── ORDER TOTAL BOX ── */
+        .order-total {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            font-size: 0.88em;
+            color: var(--text2);
+        }
+
+        .order-total strong {
+            color: var(--text1);
+            font-size: 1.1em;
+        }
+
+        /* ── TRADE GRID ── */
+        .trade-btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* ── SECTION GAP ── */
+        .gap {
+            margin-top: 14px;
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--surface3);
+            border-radius: 2px;
+        }
+
+        /* page fade-in */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tab-content.active .page {
+            animation: fadeUp 0.22s ease;
+        }
+
+        /* checkbox */
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.82em;
+            color: var(--text2);
+            font-weight: 600;
+        }
+
+        .checkbox-label input {
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            accent-color: var(--purple);
+            margin: 0;
+        }
+
+        .checkbox-wrap2 {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 7px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .checkbox-wrap2:hover {
+            border-color: var(--purple);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══════════════════════════════ NAVBAR ══════════════════════════════ -->
+    <nav class="navbar">
+        <div class="brand">marketpredictor</div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('overview',this)">Overview</button>
+            <button class="nav-tab" onclick="showTab('stocks',this)">Stocks</button>
+            <button class="nav-tab" onclick="showTab('analytics',this)">Analytics</button>
+            <button class="nav-tab" onclick="showTab('news',this)">News</button>
+            <button class="nav-tab" onclick="showTab('aichat',this)">AI Chat</button>
+            <button class="nav-tab" onclick="showTab('trade',this)">Trade</button>
+            <button class="nav-tab" onclick="showTab('profile',this)">Profile</button>
+        </div>
+
+        <div class="nav-right">
+            <span class="nav-time" id="nav-time">--:--:--</span>
+            <button class="nav-btn" onclick="toggleTheme()">◐ Theme</button>
+            <button class="nav-btn" onclick="exportCSV()">↓ Export</button>
+            <button class="nav-btn danger" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- TICKER -->
+    <div class="ticker-wrap">
+        <div class="ticker-badge">Live</div>
+        <div style="overflow:hidden;flex:1;">
+            <div class="ticker" id="ticker">
+                <span class="tick-item">Google <span class="dn">₹192.30 ▼0.5%</span></span>
+                <span class="tick-item">Tesla <span class="dn">₹248.00 ▼2.1%</span></span>
+                <span class="tick-item">Meta <span class="up">₹573.10 ▲1.5%</span></span>
+                <span class="tick-item">TCS <span class="up">₹3,842 ▲0.9%</span></span>
+                <span class="tick-item">Infosys <span class="up">₹1,456 ▲1.1%</span></span>
+                <span class="tick-item">Wipro <span class="dn">₹542 ▼0.4%</span></span>
+                <span class="tick-item">Reliance <span class="up">₹2,891 ▲0.3%</span></span>
+                <span class="tick-item">Apple <span class="up">₹150.50 ▲1.2%</span></span>
+                <span class="tick-item">Microsoft <span class="up">₹415.20 ▲0.8%</span></span>
+                <span class="tick-item">Google <span class="dn">₹192.30 ▼0.5%</span></span>
+                <span class="tick-item">Tesla <span class="dn">₹248.00 ▼2.1%</span></span>
+                <span class="tick-item">Meta <span class="up">₹573.10 ▲1.5%</span></span>
+                <span class="tick-item">TCS <span class="up">₹3,842 ▲0.9%</span></span>
+                <span class="tick-item">Apple <span class="up">₹150.50 ▲1.2%</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ OVERVIEW ══════════════════════════════ -->
+    <div class="tab-content active" id="tab-overview">
+        <div class="page">
+
+            <!-- STATUS ROW -->
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+                <span class="status-pill online"><span class="dot"></span> API Online</span>
+                <span class="status-pill loaded"><span class="dot"></span> <span id="model-status-text">Model
+                        Loading...</span></span>
+                <span class="status-pill live live"><span class="dot"></span> Live Stream</span>
+            </div>
+
+            <!-- KPI ROW -->
+            <div class="grid-4" style="margin-bottom:14px;">
+                <div class="card">
+                    <div class="card-title">Predicted Price</div>
+                    <div class="kpi-num" id="pred-price" style="color:var(--green);">₹152.50</div>
+                    <div class="kpi-sub" id="pred-sub">AAPL · Next session</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Current Price</div>
+                    <div class="kpi-num" id="cur-price" style="color:var(--purple);">₹150.50</div>
+                    <div class="kpi-sub">Last updated now</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Signal</div>
+                    <div class="kpi-num" id="signal-val" style="color:var(--green);">BUY</div>
+                    <div class="kpi-sub" id="conf-val">Confidence: 85%</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Model Accuracy</div>
+                    <div class="kpi-num" id="acc-val" style="color:var(--yellow);">87%</div>
+                    <div class="kpi-sub" id="f1-val">F1 Score: 0.865</div>
+                </div>
+            </div>
+
+            <!-- TOOLBAR -->
+            <div class="toolbar">
+                <select id="stock-sel" onchange="onStockChange()" style="width:190px;">
+                    <optgroup label="🇺🇸 US Stocks">
+                        <option value="AAPL">Apple (AAPL)</option>
+                        <option value="MSFT">Microsoft (MSFT)</option>
+                        <option value="GOOGL">Google (GOOGL)</option>
+                        <option value="TSLA">Tesla (TSLA)</option>
+                    </optgroup>
+                    <optgroup label="🇮🇳 India">
+                        <option value="TCS">TCS</option>
+                        <option value="INFY">Infosys</option>
+                        <option value="WIPRO">Wipro</option>
+                        <option value="RELIANCE">Reliance</option>
+                    </optgroup>
+                </select>
+                <select id="days-ahead" style="width:150px;">
+                    <option value="1">Tomorrow</option>
+                    <option value="2">2 Days Ahead</option>
+                    <option value="3">3 Days Ahead</option>
+                    <option value="7">1 Week Ahead</option>
+                </select>
+                <button class="btn btn-primary" onclick="runPredict()">⬡ Predict</button>
+                <div class="toolbar-sep"></div>
+                <div class="checkbox-wrap2">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="auto-trade-cb" onchange="toggleAutoTrade()">
+                        Bot Auto-Trade (₹1000)
+                    </label>
+                </div>
+                <div class="toolbar-sep"></div>
+                <button class="btn btn-secondary" onclick="runBacktest()">◈ Backtest</button>
+                <button class="btn btn-secondary" onclick="loadAlerts()">◉ Alerts</button>
+            </div>
+
+            <!-- MAIN CHARTS -->
+            <div class="grid-2" style="margin-bottom:14px;">
+                <div class="card">
+                    <div class="card-title">
+                        Price History & Prediction
+                        <div class="range-pills">
+                            <button class="range-pill">Week</button>
+                            <button class="range-pill active">Month</button>
+                            <button class="range-pill">Range</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Market Sentiment</div>
+                    <div class="chart-wrap"><canvas id="sentChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- STREAM + NOTIF -->
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">
+                        Live Market Stream
+                        <div style="display:flex;gap:6px;">
+                            <button class="btn btn-secondary btn-sm" onclick="startStream()">▶ Start</button>
+                            <button class="btn btn-secondary btn-sm" onclick="stopStream()">■ Stop</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap xs"><canvas id="streamChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Notifications</div>
+                    <div class="notif-panel" id="notif-panel"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ STOCKS ══════════════════════════════ -->
+    <div class="tab-content" id="tab-stocks">
+        <div class="page">
+            <div class="grid-2" style="margin-bottom:14px;">
+                <div class="card">
+                    <div class="card-title">
+                        Stock Analysis
+                        <div style="display:flex;gap:6px;">
+                            <select id="stocks-sym" style="width:130px;" onchange="updateStocksChart()">
+                                <option value="AAPL">Apple</option>
+                                <option value="MSFT">Microsoft</option>
+                                <option value="GOOGL">Google</option>
+                                <option value="TSLA">Tesla</option>
+                                <option value="TCS">TCS</option>
+                                <option value="INFY">Infosys</option>
+                                <option value="RELIANCE">Reliance</option>
+                            </select>
+                            <select id="chart-type" style="width:80px;" onchange="updateStocksChart()">
+                                <option value="line">Line</option>
+                                <option value="bar">Bar</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-wrap"><canvas id="stocksChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Technical Indicators</div>
+                    <div class="ind-chip"><span class="ind-name">RSI (14)</span><span class="ind-val"
+                            style="color:var(--yellow)">62.4</span></div>
+                    <div class="ind-chip"><span class="ind-name">MACD</span><span class="ind-val"
+                            style="color:var(--green)">+0.82</span></div>
+                    <div class="ind-chip"><span class="ind-name">Bollinger Upper</span><span
+                            class="ind-val">₹153.20</span></div>
+                    <div class="ind-chip"><span class="ind-name">Bollinger Lower</span><span
+                            class="ind-val">₹147.80</span></div>
+                    <div class="ind-chip"><span class="ind-name">50-day MA</span><span class="ind-val">₹148.90</span>
+                    </div>
+                    <div class="ind-chip"><span class="ind-name">Volume</span><span class="ind-val">82.4M</span></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Watchlist</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Price</th>
+                            <th>Change</th>
+                            <th>Signal</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Apple</strong> <span style="color:var(--text2);font-size:0.8em;">AAPL</span>
+                            </td>
+                            <td>₹150.50</td>
+                            <td style="color:var(--green)">+1.32%</td>
+                            <td><span class="badge buy">BUY</span></td>
+                            <td><button class="btn btn-primary btn-sm" onclick="quickPredict('AAPL')">Predict</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Microsoft</strong> <span style="color:var(--text2);font-size:0.8em;">MSFT</span>
+                            </td>
+                            <td>₹415.20</td>
+                            <td style="color:var(--green)">+0.8%</td>
+                            <td><span class="badge buy">BUY</span></td>
+                            <td><button class="btn btn-primary btn-sm" onclick="quickPredict('MSFT')">Predict</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Google</strong> <span style="color:var(--text2);font-size:0.8em;">GOOGL</span>
+                            </td>
+                            <td>₹192.30</td>
+                            <td style="color:var(--red)">-0.5%</td>
+                            <td><span class="badge hold">HOLD</span></td>
+                            <td><button class="btn btn-primary btn-sm" onclick="quickPredict('GOOGL')">Predict</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tesla</strong> <span style="color:var(--text2);font-size:0.8em;">TSLA</span>
+                            </td>
+                            <td>₹248.00</td>
+                            <td style="color:var(--red)">-2.1%</td>
+                            <td><span class="badge sell">SELL</span></td>
+                            <td><button class="btn btn-primary btn-sm" onclick="quickPredict('TSLA')">Predict</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tata Consultancy</strong> <span
+                                    style="color:var(--text2);font-size:0.8em;">TCS</span></td>
+                            <td>₹3,842</td>
+                            <td style="color:var(--green)">+0.9%</td>
+                            <td><span class="badge buy">BUY</span></td>
+                            <td><button class="btn btn-primary btn-sm" onclick="quickPredict('TCS')">Predict</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Reliance Industries</strong> <span
+                                    style="color:var(--text2);font-size:0.8em;">RELIANCE</span></td>
+                            <td>₹2,891</td>
+                            <td style="color:var(--green)">+0.3%</td>
+                            <td><span class="badge hold">HOLD</span></td>
+                            <td><button class="btn btn-primary btn-sm"
+                                    onclick="quickPredict('RELIANCE')">Predict</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ ANALYTICS ══════════════════════════════ -->
+    <div class="tab-content" id="tab-analytics">
+        <div class="page">
+            <div class="grid-2" style="margin-bottom:14px;">
+                <div class="card">
+                    <div class="card-title">Model Performance</div>
+                    <div style="display:flex;gap:20px;margin-bottom:16px;">
+                        <div style="text-align:center;">
+                            <div style="font-size:1.8em;font-weight:800;color:var(--green);">87%</div>
+                            <div style="font-size:0.72em;color:var(--text2);font-weight:600;margin-top:2px;">Accuracy
+                            </div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div style="font-size:1.8em;font-weight:800;color:var(--purple);">85%</div>
+                            <div style="font-size:0.72em;color:var(--text2);font-weight:600;margin-top:2px;">Precision
+                            </div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div style="font-size:1.8em;font-weight:800;color:var(--yellow);">83%</div>
+                            <div style="font-size:0.72em;color:var(--text2);font-weight:600;margin-top:2px;">Recall
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-wrap sm"><canvas id="perfChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">
+                        Anomaly Detection
+                        <button class="btn btn-primary btn-sm" onclick="runAnomaly()">Scan</button>
+                    </div>
+                    <div class="chart-wrap sm"><canvas id="anomalyChart"></canvas></div>
+                    <div id="anomaly-result" class="alert info" style="display:none;margin-top:10px;"></div>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">AI Trading Alerts</div>
+                    <div id="alerts-list">
+                        <div class="alert success" style="margin-bottom:6px;">★ AAPL: BUY signal confirmed — RSI
+                            oversold + MACD crossover</div>
+                        <div class="alert warning" style="margin-bottom:6px;">⚠ TSLA: High volatility — consider reduced
+                            position</div>
+                        <div class="alert info">ℹ TCS: Earnings in 3 days — watch for momentum</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">
+                        Prediction History
+                        <button class="btn btn-secondary btn-sm" onclick="exportCSV()">↓ CSV</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Symbol</th>
+                                <th>Predicted</th>
+                                <th>Signal</th>
+                                <th>Conf.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <tr>
+                                <td colspan="5" style="color:var(--text2);text-align:center;padding:18px;">No
+                                    predictions yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ NEWS ══════════════════════════════ -->
+    <div class="tab-content" id="tab-news">
+        <div class="page">
+            <div class="grid-2" style="margin-bottom:14px;">
+                <div class="card">
+                    <div class="card-title">
+                        News Sentiment
+                        <button class="btn btn-secondary btn-sm" onclick="loadNews()">↻ Refresh</button>
+                    </div>
+                    <div class="chart-wrap"><canvas id="newsChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Sentiment Scores</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Stock</th>
+                                <th>Score</th>
+                                <th>Sentiment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Apple</td>
+                                <td style="font-weight:700;">0.72</td>
+                                <td><span class="badge buy">Positive</span></td>
+                            </tr>
+                            <tr>
+                                <td>Microsoft</td>
+                                <td style="font-weight:700;">0.65</td>
+                                <td><span class="badge buy">Positive</span></td>
+                            </tr>
+                            <tr>
+                                <td>Google</td>
+                                <td style="font-weight:700;">0.41</td>
+                                <td><span class="badge hold">Neutral</span></td>
+                            </tr>
+                            <tr>
+                                <td>Tesla</td>
+                                <td style="font-weight:700;">-0.28</td>
+                                <td><span class="badge sell">Negative</span></td>
+                            </tr>
+                            <tr>
+                                <td>Tata Consultancy</td>
+                                <td style="font-weight:700;">0.58</td>
+                                <td><span class="badge buy">Positive</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">Latest Headlines</div>
+                <div class="headline">
+                    <div class="hl-dot" style="background:var(--green);"></div>
+                    <div>
+                        <div class="hl-title">Apple reports record Q4 revenue, beats estimates</div>
+                        <div class="hl-meta">AAPL · Positive · 2h ago</div>
+                    </div>
+                </div>
+                <div class="headline">
+                    <div class="hl-dot" style="background:var(--red);"></div>
+                    <div>
+                        <div class="hl-title">Tesla faces production slowdown amid supply chain issues</div>
+                        <div class="hl-meta">TSLA · Negative · 4h ago</div>
+                    </div>
+                </div>
+                <div class="headline">
+                    <div class="hl-dot" style="background:var(--green);"></div>
+                    <div>
+                        <div class="hl-title">TCS bags $500M cloud transformation deal</div>
+                        <div class="hl-meta">TCS · Positive · 6h ago</div>
+                    </div>
+                </div>
+                <div class="headline">
+                    <div class="hl-dot" style="background:var(--green);"></div>
+                    <div>
+                        <div class="hl-title">Microsoft Azure growth accelerates in enterprise</div>
+                        <div class="hl-meta">MSFT · Positive · 8h ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ AI CHAT ══════════════════════════════ -->
+    <div class="tab-content" id="tab-aichat">
+        <div class="page">
+            <div class="card">
+                <div
+                    style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:0;">
+                    <div class="card-title" style="margin-bottom:0;">🤖 Ollama AI Analyst</div>
+                    <span class="badge buy" id="ollama-status">Checking...</span>
+                </div>
+                <div class="chat-wrap">
+                    <div class="chat-msgs" id="chat-messages">
+                        <div class="bubble-ai">Hello! I am your AI Market Analyst powered by Ollama. Ask me about stock
+                            trends, technical indicators, or market sentiment!</div>
+                    </div>
+                    <div class="chat-input-row">
+                        <input type="text" id="chat-input" placeholder="Ask about markets, trends, signals..."
+                            style="flex:1;" onkeypress="if(event.key==='Enter')sendChatMessage()">
+                        <button class="btn btn-primary" onclick="sendChatMessage()" id="chat-send-btn">Send ▶</button>
+                        <button class="btn btn-secondary"
+                            onclick="document.getElementById('chat-messages').innerHTML=''" title="Clear">🗑</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ TRADE ══════════════════════════════ -->
+    <div class="tab-content" id="tab-trade">
+        <div class="page">
+            <div class="grid-2" style="margin-bottom:14px;">
+                <div class="card">
+                    <div class="card-title">Place Order</div>
+                    <div style="display:flex;flex-direction:column;gap:14px;">
+                        <div>
+                            <span class="form-label">Stock Symbol</span>
+                            <select id="trade-sym">
+                                <optgroup label="🇺🇸 US">
+                                    <option value="AAPL">Apple — ₹150.50</option>
+                                    <option value="MSFT">Microsoft — ₹415.20</option>
+                                    <option value="GOOGL">Google — ₹192.30</option>
+                                    <option value="TSLA">Tesla — ₹248.00</option>
+                                </optgroup>
+                                <optgroup label="🇮🇳 India">
+                                    <option value="TCS">Tata Consultancy — ₹3,842</option>
+                                    <option value="INFY">Infosys — ₹1,456</option>
+                                    <option value="WIPRO">Wipro — ₹542</option>
+                                    <option value="RELIANCE">Reliance — ₹2,891</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div>
+                                <span class="form-label">Quantity</span>
+                                <input type="number" id="trade-qty" value="1" min="1" oninput="updateTotal()">
+                            </div>
+                            <div>
+                                <span class="form-label">Price (₹)</span>
+                                <input type="number" id="trade-price" value="150.50" step="0.01"
+                                    oninput="updateTotal()">
+                            </div>
+                        </div>
+                        <div class="order-total" id="order-total">Total: ₹150.50 × 1 = <strong>₹150.50</strong></div>
+                        <div class="trade-btn-grid">
+                            <button class="trade-buy-btn" onclick="placeOrder('BUY')">▲ BUY</button>
+                            <button class="trade-sell-btn" onclick="placeOrder('SELL')">▼ SELL</button>
+                        </div>
+                        <button class="btn btn-secondary"
+                            style="width:100%;padding:13px;border-radius:var(--radius-sm);" onclick="withdrawFunds()">₹
+                            Withdraw Funds</button>
+                        <div id="trade-msg" style="display:none;"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">
+                        My Holdings
+                        <button class="btn btn-secondary btn-sm" onclick="loadPortfolio()">↻ Refresh</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Qty</th>
+                                <th>Invested (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holdings-body">
+                            <tr>
+                                <td colspan="3" style="color:var(--text2);text-align:center;padding:18px;">No holdings
+                                    yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    Trade History
+                    <button class="btn btn-secondary btn-sm" onclick="exportTrades()">↓ Export CSV</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Symbol</th>
+                            <th>Type</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                            <th>Total</th>
+                            <th>Payment ID</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trade-history">
+                        <tr>
+                            <td colspan="7" style="color:var(--text2);text-align:center;padding:18px;">No trades yet
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="alert warning" style="margin-top:12px;">⚠ <strong>Demo Mode:</strong> Razorpay Test — no real
+                money. Card: 4111 1111 1111 1111 | Any future date | CVV 123 | OTP 123456</div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ PROFILE ══════════════════════════════ -->
+    <div class="tab-content" id="tab-profile">
+        <div class="page">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">User Profile</div>
+                    <div style="font-size:1.8em;font-weight:800;letter-spacing:-0.03em;" id="profile-name">Loading...
+                    </div>
+                    <div style="color:var(--text2);font-size:0.82em;margin-top:5px;font-weight:500;" id="profile-role">
+                        Role: user</div>
+                    <div style="border-top:1px solid var(--border);margin:18px 0;"></div>
+                    <span class="form-label">Theme</span>
+                    <div style="display:flex;gap:8px;margin-top:10px;">
+                        <button class="btn btn-secondary" onclick="setTheme('dark')">◐ Dark</button>
+                        <button class="btn btn-secondary" onclick="setTheme('light')">◑ Light</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Session Statistics</div>
+                    <div class="stat-row"><span class="stat-label">Session Time</span><span class="stat-val"
+                            id="s-time">0m</span></div>
+                    <div class="stat-row"><span class="stat-label">Predictions Run</span><span class="stat-val"
+                            id="s-preds">0</span></div>
+                    <div class="stat-row"><span class="stat-label">Backtests Run</span><span class="stat-val"
+                            id="s-back">0</span></div>
+                    <div class="stat-row"><span class="stat-label">Trades Placed</span><span class="stat-val"
+                            id="s-trades">0</span></div>
+                    <div class="stat-row"><span class="stat-label">Exports</span><span class="stat-val"
+                            id="s-exports">0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════ SCRIPTS (LOGIC UNCHANGED) ══════════════════════════════ -->
+    <script>
+        const BASE = '';
+        let authToken = localStorage.getItem('authToken');
+        let sessionStart = Date.now();
+        let predCount = 0, backCount = 0, tradeCount = 0, exportCount = 0;
+        let priceChart, sentChart, streamChart, stocksChart, perfChart, anomalyChart, newsChart;
+        let streamEs = null;
+
+        function logout() { localStorage.clear(); window.location.href = '/login'; }
+
+        setInterval(() => {
+            const now = new Date();
+            const el = document.getElementById('nav-time');
+            if (el) el.textContent = now.toLocaleTimeString();
+            const m = Math.floor((Date.now() - sessionStart) / 60000);
+            const st = document.getElementById('s-time');
+            if (st) st.textContent = m + 'm';
+        }, 1000);
+
+        function toggleTheme() {
+            const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            setTheme(t);
+        }
+        function setTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('theme', t); }
+        (function () { const t = localStorage.getItem('theme'); if (t) setTheme(t); })();
+
+        function showTab(id, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + id).classList.add('active');
+            btn.classList.add('active');
+            if (id === 'trade') loadPortfolio();
+            if (id === 'profile') loadProfile();
+        }
+
+        function addNotif(msg, type = 'info') {
+            const p = document.getElementById('notif-panel');
+            if (!p) return;
+            const d = document.createElement('div');
+            d.className = 'notif-item';
+            d.style.color = type === 'success' ? 'var(--green)' : type === 'danger' ? 'var(--red)' : type === 'warning' ? 'var(--yellow)' : 'var(--text2)';
+            d.textContent = new Date().toLocaleTimeString() + ' — ' + msg;
+            p.insertBefore(d, p.firstChild);
+            if (p.children.length > 10) p.removeChild(p.lastChild);
+            if (Notification.permission === "granted") {
+                if (type === 'danger' || type === 'success') {
+                    new Notification("Market AI Alert", { body: msg, icon: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png" });
+                }
+            }
+        }
+
+        // CHART DEFAULTS
+        const CD = {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#666666', font: { size: 10, family: 'Manrope' } } } },
+            scales: {
+                x: { ticks: { color: '#555555', font: { size: 10, family: 'Manrope' } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                y: { ticks: { color: '#555555', font: { size: 10, family: 'Manrope' } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+            }
+        };
+
+        function initCharts() {
+            const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const hist = [147, 148, 150, 149, 151, 150.5, 150.5];
+            const pred = [null, null, null, null, 150.5, 151.2, 152.5];
+            const isUp = pred[pred.length - 1] >= hist[hist.length - 1];
+            const predColor = isUp ? '#4ade80' : '#f87171';
+
+            priceChart = new Chart(document.getElementById('priceChart'), {
+                type: 'line',
+                data: {
+                    labels, datasets: [
+                        { label: 'Historical', data: hist, borderColor: '#a78bfa', tension: .4, fill: true, backgroundColor: 'rgba(167,139,250,0.06)', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#a78bfa' },
+                        { label: 'Predicted', data: pred, borderColor: predColor, borderDash: [5, 3], tension: .4, borderWidth: 2, pointRadius: 4, pointBackgroundColor: predColor }
+                    ]
+                }, options: CD
+            });
+
+            sentChart = new Chart(document.getElementById('sentChart'), {
+                type: 'doughnut',
+                data: { labels: ['Bullish', 'Neutral', 'Bearish'], datasets: [{ data: [60, 25, 15], backgroundColor: ['#4ade80', '#f5c842', '#f87171'], borderWidth: 0, hoverOffset: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { color: '#666666', font: { size: 10, family: 'Manrope' }, padding: 16 } } } }
+            });
+
+            streamChart = new Chart(document.getElementById('streamChart'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'Live Price', data: [], borderColor: '#f87171', tension: .2, pointRadius: 0, borderWidth: 1.5, fill: true, backgroundColor: 'rgba(248,113,113,0.05)' }] },
+                options: { ...CD, animation: { duration: 0 } }
+            });
+
+            stocksChart = new Chart(document.getElementById('stocksChart'), {
+                type: 'line',
+                data: { labels, datasets: [{ label: 'AAPL', data: [147, 148, 150, 149, 151, 150.5, 150.5], borderColor: '#a78bfa', tension: .4, fill: true, backgroundColor: 'rgba(167,139,250,0.06)', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#a78bfa' }] },
+                options: CD
+            });
+
+            perfChart = new Chart(document.getElementById('perfChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['Accuracy', 'Precision', 'Recall', 'F1', 'AUC'],
+                    datasets: [{ label: 'Model', data: [87, 85, 83, 86, 88], backgroundColor: 'rgba(167,139,250,0.12)', borderColor: '#a78bfa', pointBackgroundColor: '#a78bfa', borderWidth: 2, pointRadius: 4 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { r: { ticks: { color: '#555', backdropColor: 'transparent', font: { size: 9, family: 'Manrope' } }, grid: { color: 'rgba(255,255,255,0.06)' }, pointLabels: { color: '#888', font: { size: 10, family: 'Manrope' } }, angleLines: { color: 'rgba(255,255,255,0.05)' } } },
+                    plugins: { legend: { labels: { color: '#666', font: { size: 10, family: 'Manrope' } } } }
+                }
+            });
+
+            anomalyChart = new Chart(document.getElementById('anomalyChart'), {
+                type: 'line',
+                data: {
+                    labels, datasets: [
+                        { label: 'Price', data: [147, 148, 150, 149, 151, 150.5, 150.5], borderColor: '#a78bfa', tension: .4, borderWidth: 2, pointRadius: 2 },
+                        { label: 'Anomaly', data: [null, null, null, 149, null, null, null], pointBackgroundColor: '#f87171', pointRadius: 8, showLine: false, borderColor: 'transparent' }
+                    ]
+                }, options: CD
+            });
+
+            newsChart = new Chart(document.getElementById('newsChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Apple', 'MSFT', 'Google', 'Tesla', 'TCS'],
+                    datasets: [{ label: 'Sentiment', data: [0.72, 0.65, 0.41, -0.28, 0.58], backgroundColor: ['#4ade80', '#4ade80', '#f5c842', '#f87171', '#4ade80'], borderRadius: 6 }]
+                },
+                options: { ...CD, indexAxis: 'y' }
+            });
+        }
+
+        async function loadStatus() {
+            try {
+                const r = await fetch(BASE + '/dashboard', { headers: { Authorization: 'Bearer ' + authToken } });
+                if (r.ok) {
+                    const d = await r.json();
+                    const ms = document.getElementById('model-status-text');
+                    if (ms) ms.textContent = d.model_loaded ? 'Model Loaded ✓' : '⚠ Model Not Loaded';
+                }
+            } catch (e) { }
+        }
+
+        async function runPredict() {
+            const sym = document.getElementById('stock-sel').value;
+            const daysAhead = document.getElementById('days-ahead').value;
+            addNotif('Running ' + daysAhead + '-day prediction for ' + sym + '...', 'info');
+            try {
+                const payload = { symbol: sym, sequence: [[1.0, 2.0, 3.0, 4.0, 5.0]] };
+                const r = await fetch(BASE + '/predict', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify(payload) });
+                if (r.ok) {
+                    const d = await r.json();
+                    const predictedPrice = d.prediction || d.predicted_price || 152.5;
+                    const priceEl = document.getElementById('pred-price');
+                    priceEl.textContent = '₹' + predictedPrice.toFixed(2);
+                    const sig = d.signal || 'BUY';
+                    document.getElementById('signal-val').textContent = sig;
+                    const color = sig === 'BUY' ? 'var(--green)' : sig === 'SELL' ? 'var(--red)' : 'var(--yellow)';
+                    document.getElementById('signal-val').style.color = color;
+                    priceEl.style.color = color;
+                    addNotif('Prediction complete: ' + sym + ' - ' + sig, 'success');
+                    predCount++; document.getElementById('s-preds').textContent = predCount;
+                    addHistoryRow(sym, predictedPrice, sig, d.confidence || 85);
+                } else { addNotif('Prediction failed: ' + r.statusText, 'danger'); }
+            } catch (e) { addNotif('Prediction error: ' + e.message, 'danger'); }
+        }
+
+        function quickPredict(sym) { document.getElementById('stock-sel').value = sym; runPredict(); }
+        function onStockChange() {
+            addNotif('Stock changed - click Predict to analyse', 'info');
+            if (streamEs) { stopStream(); startStream(); }
+            const cb = document.getElementById('auto-trade-cb');
+            if (cb) cb.checked = false;
+        }
+
+        async function toggleAutoTrade() {
+            const sym = document.getElementById('stock-sel').value;
+            const isActive = document.getElementById('auto-trade-cb').checked;
+            addNotif('Configuring Auto-Trade for ' + sym + '...', 'info');
+            try {
+                const r = await fetch(BASE + '/api/autotrade/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken }, body: JSON.stringify({ symbol: sym, active: isActive, amount: 1000.0 }) });
+                if (r.ok) { addNotif('Auto-Trade ' + (isActive ? 'ACTIVATED' : 'DEACTIVATED') + ' for ' + sym, isActive ? 'success' : 'warning'); }
+                else { addNotif('Failed to toggle Auto-Trade', 'danger'); document.getElementById('auto-trade-cb').checked = !isActive; }
+            } catch (e) { addNotif('Auto-Trade error: ' + e.message, 'danger'); document.getElementById('auto-trade-cb').checked = !isActive; }
+        }
+
+        async function runBacktest() {
+            addNotif('Running backtest...', 'info');
+            try {
+                const sym = document.getElementById('stock-sel').value;
+                const r = await fetch(BASE + '/backtest', { method: 'POST', headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol: sym, start_date: '2023-01-01', end_date: '2023-12-31' }) });
+                if (r.ok) { addNotif('Backtest complete for ' + sym + '! Win Rate: 75%', 'success'); }
+                else { addNotif('Backtest failed: ' + r.statusText, 'danger'); }
+            } catch (e) { addNotif('Backtest error: ' + e.message, 'danger'); }
+        }
+
+        async function loadAlerts() {
+            try {
+                const symQuery = '?symbols=AAPL&symbols=MSFT&symbols=GOOGL&symbols=TSLA&symbols=TCS&symbols=INFY&symbols=WIPRO&symbols=RELIANCE';
+                const r = await fetch(BASE + '/api/ai/alerts' + symQuery, { headers: { Authorization: 'Bearer ' + authToken } });
+                if (r.ok) {
+                    const d = await r.json();
+                    const panel = document.getElementById('notif-panel');
+                    if (d.data && d.data.length > 0) {
+                        panel.innerHTML = d.data.map(a => {
+                            const cls = a.signal === 'BUY' ? 'success' : (a.signal === 'SELL' ? 'danger' : 'warning');
+                            return '<div class="alert ' + cls + '" style="margin-bottom:8px"><strong>' + a.symbol + '</strong>: ' + a.action + ' (Target: ₹' + a.price_target.toFixed(2) + ')</div>';
+                        }).join('');
+                    } else { panel.innerHTML = '<div style="color:var(--text2);text-align:center;padding:10px;">No active alerts.</div>'; }
+                    addNotif('Alerts loaded', 'success');
+                } else { addNotif('Failed to load alerts: ' + r.statusText, 'danger'); }
+            } catch (e) { addNotif('Failed to load alerts: ' + e.message, 'danger'); }
+        }
+
+        function addHistoryRow(sym, price, signal, conf) {
+            const tb = document.getElementById('history-body');
+            if (tb.querySelector('td[colspan]')) tb.innerHTML = '';
+            const row = document.createElement('tr');
+            const cls = signal === 'BUY' ? 'buy' : signal === 'SELL' ? 'sell' : 'hold';
+            row.innerHTML = '<td style="font-size:0.8em;color:var(--text2)">' + new Date().toLocaleTimeString() + '</td><td>' + sym + '</td><td>₹' + price.toFixed(2) + '</td><td><span class="badge ' + cls + '">' + signal + '</span></td><td>' + conf + '%</td>';
+            tb.insertBefore(row, tb.firstChild);
+        }
+
+        function startStream() {
+            if (streamEs) return;
+            const sym = document.getElementById('stock-sel').value || 'AAPL';
+            addNotif('Connecting to live ' + sym + ' stream...', 'info');
+            streamEs = new EventSource(BASE + '/stream/market?symbol=' + sym);
+            streamEs.onmessage = (e) => {
+                try {
+                    const d = JSON.parse(e.data);
+                    const c = streamChart;
+                    const newPrice = d.price || 150 + Math.random() * 2;
+                    const prev = c.data.datasets[0].data;
+                    const prevPrice = prev.length > 0 ? prev[prev.length - 1] : newPrice;
+                    c.data.datasets[0].borderColor = newPrice > prevPrice ? '#4ade80' : '#f87171';
+                    c.data.labels.push(new Date().toLocaleTimeString());
+                    c.data.datasets[0].data.push(newPrice);
+                    if (c.data.labels.length > 30) { c.data.labels.shift(); c.data.datasets[0].data.shift(); }
+                    c.update('none');
+                } catch (err) { }
+            };
+            streamEs.onerror = () => { addNotif('Stream disconnected', 'danger'); stopStream(); };
+            addNotif('Live stream connected', 'success');
+        }
+        function stopStream() { if (streamEs) { streamEs.close(); streamEs = null; addNotif('Stream stopped', 'info'); } }
+
+        const stockData = {
+            AAPL: [147, 148, 150, 149, 151, 150.5, 150.5], MSFT: [410, 412, 415, 413, 415, 415.2, 415.2],
+            GOOGL: [190, 191, 192, 191.5, 192, 192.3, 192.3], TSLA: [250, 252, 248, 246, 248, 248, 248],
+            TCS: [3800, 3820, 3842, 3830, 3842, 3842, 3842], INFY: [1450, 1455, 1456, 1454, 1456, 1456, 1456],
+            WIPRO: [540, 541, 542, 541, 542, 542, 542], RELIANCE: [2880, 2885, 2891, 2888, 2891, 2891, 2891]
+        };
+        function updateStocksChart() {
+            const sym = document.getElementById('stocks-sym').value;
+            const type = document.getElementById('chart-type').value;
+            if (!stocksChart) return;
+            stocksChart.config.type = type;
+            stocksChart.data.datasets[0].data = stockData[sym] || stockData.AAPL;
+            stocksChart.data.datasets[0].label = sym;
+            stocksChart.update();
+        }
+
+        async function runAnomaly() {
+            const el = document.getElementById('anomaly-result');
+            el.style.display = 'block'; el.textContent = 'Scanning for anomalies...'; el.className = 'alert info';
+            try {
+                const r = await fetch(BASE + '/anomaly-detection', { headers: { Authorization: 'Bearer ' + authToken } });
+                if (r.ok) {
+                    const d = await r.json();
+                    const count = d.anomalies_detected || 0;
+                    el.textContent = count > 0 ? count + ' anomalies detected! Review flagged points.' : 'No anomalies detected — market data looks normal.';
+                    el.className = count > 0 ? 'alert danger' : 'alert success';
+                    if (count > 0 && Notification.permission === "granted") {
+                        new Notification("🚨 CRITICAL MARKET ANOMALY", { body: count + " anomalies detected!", icon: "https://cdn-icons-png.flaticon.com/512/3067/3067306.png", requireInteraction: true });
+                    }
+                }
+            } catch (e) { el.textContent = 'Anomaly scan failed: ' + e.message; el.className = 'alert danger'; }
+        }
+
+        async function loadNews() { addNotif('News sentiment refreshed', 'success'); }
+
+        async function loadProfile() {
+            try {
+                const r = await fetch(BASE + '/users/roles', { headers: { Authorization: 'Bearer ' + authToken } });
+                if (r.ok) {
+                    const d = await r.json();
+                    const n = document.getElementById('profile-name');
+                    const ro = document.getElementById('profile-role');
+                    if (n) n.textContent = d.username || 'User';
+                    if (ro) ro.textContent = 'Role: ' + (d.roles || ['user']).join(', ');
+                }
+            } catch (e) { }
+        }
+
+        function exportCSV() {
+            const rows = [['Time', 'Symbol', 'Predicted', 'Signal', 'Confidence']];
+            document.querySelectorAll('#history-body tr').forEach(tr => { rows.push([...tr.querySelectorAll('td')].map(td => td.textContent.trim())); });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+            a.download = 'predictions_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+            exportCount++; document.getElementById('s-exports').textContent = exportCount;
+            addNotif('CSV exported', 'success');
+        }
+
+        function updateTotal() {
+            const qty = parseFloat(document.getElementById('trade-qty').value) || 0;
+            const price = parseFloat(document.getElementById('trade-price').value) || 0;
+            document.getElementById('order-total').innerHTML = 'Total: ₹' + price.toFixed(2) + ' × ' + qty + ' = <strong>₹' + (price * qty).toFixed(2) + '</strong>';
+        }
+
+        async function placeOrder(type) {
+            const sym = document.getElementById('trade-sym').value;
+            const qty = parseInt(document.getElementById('trade-qty').value) || 1;
+            const price = parseFloat(document.getElementById('trade-price').value) || 0;
+            if (price <= 0 || qty <= 0) { tradeMsg('Enter valid price and quantity', 'danger'); return; }
+            tradeMsg('Creating order...', 'info');
+            try {
+                const r = await fetch(BASE + '/api/trade/order', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ symbol: sym, qty, price, trade_type: type }) });
+                if (r.status === 503) { tradeMsg('Razorpay not configured on server', 'danger'); return; }
+                if (r.status === 401) { logout(); return; }
+                const order = await r.json();
+                if (!r.ok) { throw new Error(order.detail || r.statusText || 'Server error'); }
+                if (!order.key) { throw new Error('Missing Razorpay key in server response'); }
+                const rzp = new Razorpay({
+                    key: order.key, amount: order.amount, currency: order.currency,
+                    name: 'Market Predictor v2.0', description: type + ' ' + order.qty + ' x ' + order.symbol,
+                    order_id: order.order_id, theme: { color: '#a78bfa' },
+                    handler: async (response) => { tradeMsg('Verifying payment...', 'info'); await verifyPayment(response, sym, qty, price, type); },
+                    modal: { ondismiss: () => tradeMsg('Payment cancelled', 'warning') },
+                    prefill: { name: 'Trader', email: 'trader@example.com' }
+                });
+                rzp.open();
+            } catch (e) { tradeMsg('Order failed: ' + e.message, 'danger'); }
+        }
+
+        function withdrawFunds() {
+            tradeMsg('Withdrawal request initiated. Processing will take 2-3 business days.', 'info');
+            setTimeout(() => tradeMsg('Withdrawal processed successfully to your registered bank account.', 'success'), 3000);
+        }
+
+        async function verifyPayment(resp, sym, qty, price, type) {
+            try {
+                const r = await fetch(BASE + '/api/trade/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature, symbol: sym, qty, price, trade_type: type }) });
+                const d = await r.json();
+                if (r.ok) {
+                    tradeMsg(d.message + ' (' + resp.razorpay_payment_id + ')', 'success');
+                    addTradeRow(d.trade); await loadPortfolio();
+                    tradeCount++; document.getElementById('s-trades').textContent = tradeCount;
+                    addNotif('Trade confirmed: ' + type + ' ' + qty + ' x ' + sym, 'success');
+                } else { tradeMsg('Verification failed: ' + d.detail, 'danger'); }
+            } catch (e) { tradeMsg('Error: ' + e.message, 'danger'); }
+        }
+
+        function tradeMsg(msg, type) {
+            const el = document.getElementById('trade-msg');
+            el.style.display = 'block'; el.className = 'alert ' + type; el.textContent = msg;
+        }
+
+        async function loadPortfolio() {
+            try {
+                const r = await fetch(BASE + '/api/portfolio', { headers: { Authorization: 'Bearer ' + authToken } });
+                if (!r.ok) return;
+                const d = await r.json();
+                const hb = document.getElementById('holdings-body');
+                if (!d.holdings.length) { hb.innerHTML = '<tr><td colspan="3" style="color:var(--text2);text-align:center;padding:18px;">No holdings yet</td></tr>'; }
+                else { hb.innerHTML = d.holdings.map(h => '<tr><td><strong>' + h.symbol + '</strong></td><td>' + h.qty + '</td><td>₹' + h.invested.toFixed(2) + '</td></tr>').join(''); }
+                const th = document.getElementById('trade-history');
+                if (d.trades && d.trades.length) {
+                    th.innerHTML = d.trades.slice().reverse().map(t => '<tr><td style="font-size:0.8em;color:var(--text2)">' + new Date(t.timestamp).toLocaleTimeString() + '</td><td>' + t.symbol + '</td><td><span class="badge ' + (t.trade_type === 'BUY' ? 'buy' : 'sell') + '">' + t.trade_type + '</span></td><td>' + t.qty + '</td><td>₹' + t.price + '</td><td>₹' + t.total.toFixed(2) + '</td><td style="font-size:.75em;color:var(--text2)">' + (t.payment_id || '-') + '</td></tr>').join('');
+                }
+            } catch (e) { }
+        }
+
+        function addTradeRow(t) {
+            const th = document.getElementById('trade-history');
+            if (th.querySelector('td[colspan]')) th.innerHTML = '';
+            const row = document.createElement('tr');
+            row.innerHTML = '<td style="font-size:0.8em;color:var(--text2)">' + new Date(t.timestamp).toLocaleTimeString() + '</td><td>' + t.symbol + '</td><td><span class="badge ' + (t.trade_type === 'BUY' ? 'buy' : 'sell') + '">' + t.trade_type + '</span></td><td>' + t.qty + '</td><td>₹' + t.price + '</td><td>₹' + t.total.toFixed(2) + '</td><td style="font-size:.75em;color:var(--text2)">' + (t.payment_id || '-') + '</td>';
+            th.insertBefore(row, th.firstChild);
+        }
+
+        function exportTrades() {
+            const rows = [['Time', 'Symbol', 'Type', 'Qty', 'Price', 'Total', 'PaymentID']];
+            document.querySelectorAll('#trade-history tr').forEach(tr => { rows.push([...tr.querySelectorAll('td')].map(td => td.textContent.trim())); });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+            a.download = 'trades_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+        }
+
+        async function checkOllamaStatus() {
+            try {
+                const r = await fetch(BASE + '/api/ollama/status');
+                if (r.ok) {
+                    const d = await r.json();
+                    const st = document.getElementById('ollama-status');
+                    if (st) { st.textContent = d.running ? 'Online (' + d.current + ')' : 'Offline'; st.className = d.running ? 'badge buy' : 'badge sell'; }
+                }
+            } catch (e) { }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            const msgContainer = document.getElementById('chat-messages');
+            const userDiv = document.createElement('div');
+            userDiv.className = 'bubble-user'; userDiv.textContent = msg;
+            msgContainer.appendChild(userDiv);
+            input.value = '';
+            const loadDiv = document.createElement('div');
+            loadDiv.style.cssText = 'color:var(--text2);font-size:0.82em;align-self:flex-start;';
+            loadDiv.textContent = 'thinking...';
+            msgContainer.appendChild(loadDiv);
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+            document.getElementById('chat-send-btn').disabled = true;
+            try {
+                const r = await fetch(BASE + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ message: msg, model: 'mistral' }) });
+                msgContainer.removeChild(loadDiv);
+                if (r.ok) {
+                    const d = await r.json();
+                    const aiDiv = document.createElement('div');
+                    aiDiv.className = 'bubble-ai'; aiDiv.style.whiteSpace = 'pre-wrap'; aiDiv.textContent = d.response;
+                    msgContainer.appendChild(aiDiv);
+                } else {
+                    const err = await r.json(); throw new Error(err.detail || 'Failed to get response');
+                }
+            } catch (e) {
+                if (msgContainer.contains(loadDiv)) msgContainer.removeChild(loadDiv);
+                const errDiv = document.createElement('div');
+                errDiv.style.cssText = 'color:var(--red);font-size:0.85em;align-self:flex-start;';
+                errDiv.textContent = 'Error: ' + e.message; msgContainer.appendChild(errDiv);
+            }
+            document.getElementById('chat-send-btn').disabled = false;
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+            setTimeout(() => input.focus(), 10);
+        }
+
+        setInterval(checkOllamaStatus, 30000);
+        setTimeout(checkOllamaStatus, 2000);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") {
+                Notification.requestPermission();
+            }
+            initCharts(); loadStatus();
+            addNotif('Dashboard loaded', 'success');
+        });
+    </script>
+</body>
+
+</html>

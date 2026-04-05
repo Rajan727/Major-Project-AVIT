@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+outputs/*.png
+# outputs/*.pt  # Commented out to include model in git for deployment
+*.log
+experiment_log.json
+sentiment_history.json
+predictions_log.json
+reports/*.pdf
+
+# Environment variables & secrets - NEVER commit real keys
+.env
+.env.local
+.env.*
+*.env
+LLM_CONFIG.env
+
+# Large files
+*.csv
+*.parquet
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Keep outputs directory but not contents
+outputs/*
+!outputs/.gitkeep
